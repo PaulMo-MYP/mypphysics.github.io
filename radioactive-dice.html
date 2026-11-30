@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radioactive Decay – Dice Model</title>
+<style>
+  :root {
+    --bg: #f3f5f8;
+    --panel: #ffffff;
+    --ink: #1d2433;
+    --muted: #5c667a;
+    --line: #d9dee7;
+    --green: #2e9e57;
+    --green-dark: #1f7a41;
+    --red: #d63a35;
+    --red-dark: #a92622;
+    --accent: #2f5fd0;
+    --accent-dark: #2149a8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 32px;
+  }
+  h1 {
+    font-size: 1.35rem;
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 24px;
+    margin-left: auto;
+  }
+  .setting {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.95rem;
+  }
+  .setting .label { font-weight: 600; font-style: italic; }
+  .setting output, .setting .value {
+    display: inline-block;
+    min-width: 2.2em;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  input[type="range"] { width: 150px; accent-color: var(--accent); }
+  input[type="range"]:disabled { opacity: 0.45; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 22px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+  }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { cursor: not-allowed; opacity: 0.45; }
+  #throwBtn { background: var(--accent); color: #fff; font-size: 1.05rem; padding: 10px 30px; }
+  #throwBtn:hover:not(:disabled) { background: var(--accent-dark); }
+  #resetBtn { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+  #resetBtn:hover:not(:disabled) { background: #e7ebf1; }
+
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 20px;
+    padding: 20px 24px 28px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px 16px;
+  }
+  .piles { display: flex; flex-direction: column; gap: 20px; }
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .panel-head h2 {
+    font-size: 1.05rem;
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--muted);
+  }
+  .pile {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    perspective: 900px;
+  }
+  #activePile { gap: 7px; min-height: 270px; }
+  #decayedPile {
+    gap: 4px;
+    min-height: 150px;
+    padding: 8px;
+    border-radius: 8px;
+    background: repeating-linear-gradient(45deg, #fbf1f0, #fbf1f0 10px, #f7e8e7 10px, #f7e8e7 20px);
+    border: 1px dashed #e2b5b2;
+  }
+  #decayedPanel .panel-head h2 { color: var(--red-dark); }
+
+  .die {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.95);
+    background: var(--green);
+    box-shadow: inset 0 -3px 0 var(--green-dark), 0 1px 2px rgba(0,0,0,0.18);
+    user-select: none;
+    transform-origin: 50% 50%;
+    will-change: transform;
+    font-variant-numeric: tabular-nums;
+  }
+  .die.red {
+    background: var(--red);
+    box-shadow: inset 0 -3px 0 var(--red-dark), 0 1px 2px rgba(0,0,0,0.18);
+  }
+  .die.small {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    font-size: 10px;
+    box-shadow: inset 0 -2px 0 var(--red-dark), 0 1px 1px rgba(0,0,0,0.15);
+  }
+  .die.rolling {
+    animation-name: tumble;
+    animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1);
+    animation-fill-mode: both;
+    animation-iteration-count: 1;
+  }
+  @keyframes tumble {
+    0%   { transform: translateY(0) rotate3d(var(--ax), var(--ay), var(--az), 0deg); }
+    30%  { transform: translateY(-14px) rotate3d(var(--ax), var(--ay), var(--az), calc(var(--turns) * 0.45 * 360deg)); }
+    65%  { transform: translateY(-3px) rotate3d(var(--ax), var(--ay), var(--az), calc(var(--turns) * 0.85 * 360deg)); }
+    100% { transform: translateY(0) rotate3d(var(--ax), var(--ay), var(--az), calc(var(--turns) * 360deg)); }
+  }
+
+  .table-panel { display: flex; flex-direction: column; }
+  .table-wrap {
+    overflow-y: auto;
+    max-height: 720px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.95rem;
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: #eef1f6;
+    font-weight: 700;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+    z-index: 1;
+  }
+  tbody td {
+    padding: 6px 10px;
+    text-align: center;
+    border-bottom: 1px solid #eef0f4;
+  }
+  tbody tr:nth-child(even) td { background: #fafbfd; }
+  tbody tr.new td { animation: flash 1.2s ease-out; }
+  @keyframes flash {
+    from { background: #fff4c2; }
+    to   { background: inherit; }
+  }
+  td.decayed { color: var(--red-dark); font-weight: 600; }
+  td.remaining { color: var(--green-dark); font-weight: 600; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .die.rolling { animation-duration: 1ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Radioactive Decay – Dice Model</h1>
+  <div class="controls">
+    <div class="setting">
+      <span class="label">N</span>
+      <span class="value" id="nValue">100</span>
+    </div>
+    <div class="setting">
+      <label class="label" for="sSlider">s</label>
+      <input type="range" id="sSlider" min="4" max="12" step="1" value="6">
+      <output id="sValue" for="sSlider">6</output>
+    </div>
+    <button id="throwBtn" type="button">Throw</button>
+    <button id="resetBtn" type="button">Reset</button>
+  </div>
+</header>
+
+<main>
+  <div class="piles">
+    <section class="panel" id="activePanel">
+      <div class="panel-head">
+        <h2>Remaining</h2>
+        <span class="count" id="activeCount">100</span>
+      </div>
+      <div class="pile" id="activePile"></div>
+    </section>
+
+    <section class="panel" id="decayedPanel">
+      <div class="panel-head">
+        <h2>Decayed</h2>
+        <span class="count" id="decayedCount">0</span>
+      </div>
+      <div class="pile" id="decayedPile"></div>
+    </section>
+  </div>
+
+  <section class="panel table-panel">
+    <div class="table-wrap" id="tableWrap">
+      <table>
+        <thead>
+          <tr><th>Throw</th><th>N decayed</th><th>N remaining</th></tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var N = 100;
+  var s = 6;
+  var RED_FACE = 1;
+
+  var activePile = document.getElementById("activePile");
+  var decayedPile = document.getElementById("decayedPile");
+  var activeCount = document.getElementById("activeCount");
+  var decayedCount = document.getElementById("decayedCount");
+  var sSlider = document.getElementById("sSlider");
+  var sValue = document.getElementById("sValue");
+  var throwBtn = document.getElementById("throwBtn");
+  var resetBtn = document.getElementById("resetBtn");
+  var tableBody = document.getElementById("tableBody");
+  var tableWrap = document.getElementById("tableWrap");
+
+  var dice = [];          // { el, face, decayed }
+  var throwCount = 0;
+  var busy = false;
+
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Unbiased random integer in [1, max]
+  var buf = new Uint32Array(1);
+  function randInt(max) {
+    if (window.crypto && window.crypto.getRandomValues) {
+      var limit = Math.floor(4294967296 / max) * max;
+      var x;
+      do {
+        window.crypto.getRandomValues(buf);
+        x = buf[0];
+      } while (x >= limit);
+      return (x % max) + 1;
+    }
+    return Math.floor(Math.random() * max) + 1;
+  }
+  function randRange(a, b) { return a + Math.random() * (b - a); }
+
+  function setFace(d, face) {
+    d.face = face;
+    d.el.textContent = face;
+    if (face === RED_FACE) d.el.classList.add("red");
+    else d.el.classList.remove("red");
+  }
+
+  function updateCounts() {
+    var remaining = 0;
+    for (var i = 0; i < dice.length; i++) if (!dice[i].decayed) remaining++;
+    activeCount.textContent = remaining;
+    decayedCount.textContent = N - remaining;
+    return remaining;
+  }
+
+  function addRow(t, decayed, remaining, highlight) {
+    var tr = document.createElement("tr");
+    if (highlight) tr.className = "new";
+    var c1 = document.createElement("td");
+    var c2 = document.createElement("td");
+    var c3 = document.createElement("td");
+    c1.textContent = t;
+    c2.textContent = decayed;
+    c3.textContent = remaining;
+    c2.className = "decayed";
+    c3.className = "remaining";
+    tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3);
+    tableBody.appendChild(tr);
+    tableWrap.scrollTop = tableWrap.scrollHeight;
+  }
+
+  function reset() {
+    busy = false;
+    throwCount = 0;
+    dice = [];
+    activePile.innerHTML = "";
+    decayedPile.innerHTML = "";
+    tableBody.innerHTML = "";
+    for (var i = 0; i < N; i++) {
+      var el = document.createElement("div");
+      el.className = "die";
+      var d = { el: el, face: 0, decayed: false };
+      // Start every die showing a green face
+      setFace(d, randInt(s - 1) + 1);
+      activePile.appendChild(el);
+      dice.push(d);
+    }
+    updateCounts();
+    addRow(0, 0, N, false);
+    sSlider.disabled = false;
+    throwBtn.disabled = false;
+  }
+
+  function throwDice() {
+    if (busy) return;
+    var active = dice.filter(function (d) { return !d.decayed; });
+    if (active.length === 0) return;
+
+    busy = true;
+    throwBtn.disabled = true;
+    resetBtn.disabled = true;
+    sSlider.disabled = true;
+
+    // Decide outcomes now; animate towards them
+    var maxDur = 0;
+    active.forEach(function (d) {
+      d.result = randInt(s);
+      d.settled = false;
+      var dur = reduceMotion ? 1 : Math.round(randRange(550, 1100));
+      d.settleAt = dur;
+      if (dur > maxDur) maxDur = dur;
+
+      var ax = randRange(-1, 1), ay = randRange(-1, 1), az = randRange(-0.4, 0.4);
+      if (Math.abs(ax) + Math.abs(ay) < 0.4) ax = 1;
+      d.el.style.setProperty("--ax", ax.toFixed(3));
+      d.el.style.setProperty("--ay", ay.toFixed(3));
+      d.el.style.setProperty("--az", az.toFixed(3));
+      d.el.style.setProperty("--turns", String(Math.round(randRange(2, 4))));
+      d.el.style.animationDuration = dur + "ms";
+      d.el.classList.remove("rolling");
+      void d.el.offsetWidth; // restart animation
+      d.el.classList.add("rolling");
+    });
+
+    var start = performance.now();
+    var lastFlick = 0;
+
+    function step(now) {
+      var t = now - start;
+      var flick = t - lastFlick > 70;
+      if (flick) lastFlick = t;
+      var allDone = true;
+      for (var i = 0; i < active.length; i++) {
+        var d = active[i];
+        if (d.settled) continue;
+        if (t >= d.settleAt) {
+          d.settled = true;
+          d.el.classList.remove("rolling");
+          setFace(d, d.result);
+        } else {
+          allDone = false;
+          if (flick) setFace(d, randInt(s));
+        }
+      }
+      if (!allDone) requestAnimationFrame(step);
+      else setTimeout(function () { moveDecayed(active); }, reduceMotion ? 0 : 450);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function moveDecayed(active) {
+    var decaying = active.filter(function (d) { return d.result === RED_FACE; });
+    throwCount++;
+
+    if (decaying.length === 0) {
+      finishThrow(0);
+      return;
+    }
+
+    // FLIP: record first positions of every die
+    var first = new Map();
+    dice.forEach(function (d) { first.set(d, d.el.getBoundingClientRect()); });
+
+    decaying.forEach(function (d) {
+      d.decayed = true;
+      d.el.classList.add("small");
+      decayedPile.appendChild(d.el);
+    });
+
+    var duration = reduceMotion ? 1 : 700;
+    var animations = [];
+    dice.forEach(function (d) {
+      var a = first.get(d);
+      var b = d.el.getBoundingClientRect();
+      var dx = (a.left + a.width / 2) - (b.left + b.width / 2);
+      var dy = (a.top + a.height / 2) - (b.top + b.height / 2);
+      var sc = a.width / b.width;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sc - 1) < 0.01) return;
+      var isMoving = decaying.indexOf(d) !== -1;
+      var anim = d.el.animate(
+        [
+          { transform: "translate(" + dx + "px," + dy + "px) scale(" + sc + ")" },
+          { transform: "translate(0,0) scale(1)" }
+        ],
+        {
+          duration: duration,
+          delay: isMoving && !reduceMotion ? decaying.indexOf(d) * 18 : 0,
+          easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+          fill: "backwards"
+        }
+      );
+      animations.push(anim.finished ? anim.finished.catch(function () {}) : null);
+    });
+
+    var wait = animations.filter(Boolean);
+    if (wait.length) Promise.all(wait).then(function () { finishThrow(decaying.length); });
+    else setTimeout(function () { finishThrow(decaying.length); }, duration + decaying.length * 18);
+  }
+
+  function finishThrow(nDecayed) {
+    var remaining = updateCounts();
+    addRow(throwCount, nDecayed, remaining, true);
+    busy = false;
+    resetBtn.disabled = false;
+    throwBtn.disabled = remaining === 0;
+  }
+
+  sSlider.addEventListener("input", function () {
+    s = parseInt(sSlider.value, 10);
+    sValue.textContent = s;
+    if (throwCount === 0 && !busy) {
+      dice.forEach(function (d) { setFace(d, randInt(s - 1) + 1); });
+    }
+  });
+
+  throwBtn.addEventListener("click", throwDice);
+  resetBtn.addEventListener("click", function () {
+    if (busy) return;
+    s = parseInt(sSlider.value, 10);
+    reset();
+  });
+
+  document.getElementById("nValue").textContent = N;
+  reset();
+})();
+</script>
+</body>
+</html>
