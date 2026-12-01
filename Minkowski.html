@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minkowski Diagram Explorer · IB DP Physics</title>
+<meta name="description" content="Interactive Minkowski (spacetime) diagram for IB Diploma Physics: events simultaneous in frame S viewed from frame S′.">
+<style>
+  :root{
+    --bg:#f6f5f1; --panel:#ffffff; --ink:#1d2129; --muted:#5d6470; --rule:#dcd9d0;
+    --S:#1d2129; --Sp:#0072b2; --E1:#d55e00; --E2:#a2367f; --light:#e69f00;
+    --gridS:#e4e2dc; --gridSp:#cfe3f1; --halo:#ffffff; --accent:#0072b2;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14161a; --panel:#1d2026; --ink:#e8e9ec; --muted:#9aa1ad; --rule:#343842;
+      --S:#e8e9ec; --Sp:#56b4e9; --E1:#ff8a3d; --E2:#e07bc4; --light:#f0c04a;
+      --gridS:#2a2e36; --gridSp:#1f3a4f; --halo:#1d2026; --accent:#56b4e9;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{max-width:1280px;margin:0 auto;padding:22px 20px 6px}
+  header h1{margin:0;font-size:1.55rem;letter-spacing:-.01em}
+  header p{margin:.3rem 0 0;color:var(--muted);max-width:75ch}
+  .layout{max-width:1280px;margin:0 auto;padding:14px 20px 28px;display:grid;gap:16px;
+          grid-template-columns:300px minmax(0,1fr) 360px;align-items:start}
+  @media (max-width:1180px){.layout{grid-template-columns:300px minmax(0,1fr)}.results{grid-column:1 / -1}}
+  @media (max-width:760px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px}
+  .panel h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px}
+  .panel h2:not(:first-child){margin-top:20px}
+  label.field{display:block;margin-bottom:12px}
+  label.field > span{display:block;font-size:.9rem;margin-bottom:4px}
+  input[type=number],select{width:100%;padding:7px 9px;font:inherit;color:var(--ink);background:var(--bg);
+       border:1px solid var(--rule);border-radius:6px}
+  input[type=number]:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .unit{color:var(--muted);font-size:.82rem}
+  .err{color:#c0392b;font-size:.85rem;min-height:1.2em;margin:-6px 0 8px}
+  .toggles label{display:flex;gap:8px;align-items:center;font-size:.9rem;margin:4px 0;cursor:pointer}
+  .presets{display:flex;flex-wrap:wrap;gap:6px}
+  .presets button{font:inherit;font-size:.82rem;padding:5px 9px;border-radius:6px;cursor:pointer;
+       border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+  .presets button:hover{border-color:var(--accent)}
+  .diagram{padding:10px}
+  svg#mk{width:100%;height:auto;display:block;touch-action:none;user-select:none}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.84rem;color:var(--muted);padding:6px 6px 2px}
+  .legend i{display:inline-block;width:18px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:5px}
+  .legend i.dash{border-top-style:dashed}
+  .legend b{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:5px}
+  .hint{font-size:.82rem;color:var(--muted);padding:2px 6px 4px}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.92rem}
+  th,td{padding:6px 6px;text-align:right;border-bottom:1px solid var(--rule)}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-weight:600;font-size:.82rem;color:var(--muted)}
+  th.s, td.s{color:var(--S)} th.sp, td.sp{color:var(--Sp)}
+  .e1{color:var(--E1);font-weight:700}.e2{color:var(--E2);font-weight:700}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-variant-numeric:tabular-nums;font-size:.92rem}
+  .kv dt{color:var(--muted)} .kv dd{margin:0}
+  .working{font-family:"Cambria Math","STIX Two Math",Cambria,Georgia,serif;font-size:.98rem;line-height:1.75;
+           background:var(--bg);border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:nowrap}
+  .working .lbl{font-family:system-ui,sans-serif;font-size:.8rem;color:var(--muted)}
+  .callout{border-left:3px solid var(--accent);padding:6px 10px;background:var(--bg);border-radius:0 6px 6px 0;font-size:.92rem}
+  details{margin-top:14px;font-size:.92rem}
+  details summary{cursor:pointer;font-weight:600}
+  details ol{padding-left:1.2em;margin:.5em 0}
+  footer{max-width:1280px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:.8rem}
+  /* SVG classes */
+  .ax-S{stroke:var(--S);stroke-width:1.8;fill:none}
+  .ax-Sp{stroke:var(--Sp);stroke-width:1.8;fill:none}
+  .grid-S{stroke:var(--gridS);stroke-width:1}
+  .grid-Sp{stroke:var(--gridSp);stroke-width:1}
+  .lightline{stroke:var(--light);stroke-width:1.5;stroke-dasharray:6 5;fill:none}
+  .hyp{stroke:var(--Sp);stroke-width:1;stroke-dasharray:2 4;fill:none;opacity:.7}
+  .tick-S{stroke:var(--S);stroke-width:1.2} .tick-Sp{stroke:var(--Sp);stroke-width:1.2}
+  .tl-S{fill:var(--muted);font-size:11px} .tl-Sp{fill:var(--Sp);font-size:11px}
+  .axlab-S{fill:var(--S);font-size:14px;font-style:italic;font-family:Georgia,serif}
+  .axlab-Sp{fill:var(--Sp);font-size:14px;font-style:italic;font-family:Georgia,serif}
+  .simS{stroke:var(--S);stroke-width:1.2;stroke-dasharray:1 0;opacity:.35}
+  .simSp-1{stroke:var(--E1);stroke-width:1.3;opacity:.45} .simSp-2{stroke:var(--E2);stroke-width:1.3;opacity:.45}
+  .projS{stroke:var(--S);stroke-width:1.2;stroke-dasharray:4 4;opacity:.75}
+  .projSp-1{stroke:var(--E1);stroke-width:1.4;stroke-dasharray:4 4}
+  .projSp-2{stroke:var(--E2);stroke-width:1.4;stroke-dasharray:4 4}
+  .ipt-S{fill:var(--S)} .ipt-Sp{fill:var(--Sp)}
+  .lab{font-size:12px;paint-order:stroke;stroke:var(--halo);stroke-width:4px;stroke-linejoin:round}
+  .lab-S{fill:var(--S)} .lab-Sp{fill:var(--Sp)} .lab-1{fill:var(--E1)} .lab-2{fill:var(--E2)}
+  .ev{stroke:var(--halo);stroke-width:2.5;cursor:grab}
+  .ev:active{cursor:grabbing}
+  .ev-1{fill:var(--E1)} .ev-2{fill:var(--E2)}
+  .evname{font-weight:700;font-size:14px}
+  @media print{.controls,.hint,footer{display:none}.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Minkowski Diagram Explorer</h1>
+  <p>Two events <b class="e1">E₁</b> and <b class="e2">E₂</b> are simultaneous in frame <b>S</b>. Frame <b style="color:var(--Sp)">S′</b> moves at velocity <i>v</i> along the +<i>x</i> direction relative to S. See where the events sit in each frame, and why they are <em>not</em> simultaneous in S′.</p>
+</header>
+
+<main class="layout">
+  <!-- ============ CONTROLS ============ -->
+  <section class="panel controls" aria-label="Inputs">
+    <h2>Frame S′</h2>
+    <label class="field"><span>Velocity of S′ relative to S, <i>v</i> / <i>c</i></span>
+      <input type="number" id="beta" min="-0.99" max="0.99" step="0.01" value="0.6">
+    </label>
+    <input type="range" id="betaRange" min="-0.99" max="0.99" step="0.01" value="0.6" aria-label="v/c slider">
+    <div class="err" id="betaErr"></div>
+
+    <h2>Events (simultaneous in S)</h2>
+    <label class="field"><span>Units</span>
+      <select id="units">
+        <option value="ly">light-years &amp; years (c = 1 ly yr⁻¹)</option>
+        <option value="ls">light-seconds &amp; seconds (c = 1 ls s⁻¹)</option>
+        <option value="lm">light-minutes &amp; minutes (c = 1 lm min⁻¹)</option>
+      </select>
+    </label>
+    <div class="row2">
+      <label class="field"><span><span class="e1">E₁</span> &nbsp;<i>x</i>₁ <span class="unit u-x">/ ly</span></span>
+        <input type="number" id="x1" step="0.1" value="1"></label>
+      <label class="field"><span><span class="e2">E₂</span> &nbsp;<i>x</i>₂ <span class="unit u-x">/ ly</span></span>
+        <input type="number" id="x2" step="0.1" value="3"></label>
+    </div>
+    <label class="field"><span>Time of both events in S, <i>t</i> <span class="unit u-t">/ yr</span></span>
+      <input type="number" id="t" step="0.1" value="2"></label>
+    <div class="err" id="evErr"></div>
+
+    <h2>Show</h2>
+    <div class="toggles">
+      <label><input type="checkbox" id="tgSim" checked> Lines of simultaneity</label>
+      <label><input type="checkbox" id="tgGridS"> Grid of S</label>
+      <label><input type="checkbox" id="tgGridSp"> Grid of S′</label>
+      <label><input type="checkbox" id="tgLight" checked> Light rays (<i>x</i> = ±<i>ct</i>)</label>
+      <label><input type="checkbox" id="tgHyp"> Calibration hyperbolae</label>
+    </div>
+
+    <h2>Presets</h2>
+    <div class="presets">
+      <button data-p="0.6,1,3,2">v = 0.6c</button>
+      <button data-p="0.8,-2,2,0">Events at t = 0</button>
+      <button data-p="-0.5,1,4,3">Negative v</button>
+      <button data-p="0.866,0,2,1">γ = 2</button>
+    </div>
+  </section>
+
+  <!-- ============ DIAGRAM ============ -->
+  <section class="panel diagram" aria-label="Minkowski diagram">
+    <svg id="mk" viewBox="0 0 600 640" role="img" aria-labelledby="mkTitle">
+      <title id="mkTitle">Minkowski diagram showing frames S and S′ with events E1 and E2</title>
+      <defs>
+        <clipPath id="plotClip"><rect x="50" y="50" width="500" height="500"/></clipPath>
+        <marker id="arS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" style="fill:var(--S)"/></marker>
+        <marker id="arSp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" style="fill:var(--Sp)"/></marker>
+      </defs>
+      <rect x="50" y="50" width="500" height="500" style="fill:none;stroke:var(--rule)"/>
+      <g id="layerClip" clip-path="url(#plotClip)"></g>
+      <g id="layerTop"></g>
+    </svg>
+    <div class="legend">
+      <span><i style="border-color:var(--S)"></i>S axes (<em>x</em>, <em>ct</em>)</span>
+      <span><i style="border-color:var(--Sp)"></i>S′ axes (<span style="font-style:italic">x′</span>, <span style="font-style:italic">ct′</span>)</span>
+      <span><i class="dash" style="border-color:var(--light)"></i>light rays</span>
+      <span><b style="background:var(--E1)"></b>E₁</span>
+      <span><b style="background:var(--E2)"></b>E₂</span>
+    </div>
+    <div class="hint">Tip: drag an event to move it. Both events move up and down together, so they stay simultaneous in S.</div>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section class="panel results" aria-label="Results" id="results"></section>
+</main>
+
+<footer>
+  Lorentz transformations as in the IB Physics data booklet: <i>x</i>′ = γ(<i>x</i> − <i>vt</i>), <i>t</i>′ = γ(<i>t</i> − <i>vx</i>/<i>c</i>²), γ = 1/√(1 − <i>v</i>²/<i>c</i>²). The origins of S and S′ coincide at <i>t</i> = <i>t</i>′ = 0.
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const M = 50, W = 500;               // plot margin & size inside 600×600 viewBox
+
+  const UNITS = {
+    ly: {x:"ly", t:"yr", v:"ly yr⁻¹"},
+    ls: {x:"ls", t:"s",  v:"ls s⁻¹"},
+    lm: {x:"lm", t:"min",v:"lm min⁻¹"}
+  };
+
+  const state = {beta:0.6, x1:1, x2:3, t:2, units:"ly"};
+  let view = null, frozen = false, drag = null;
+
+  // ---------- helpers ----------
+  const gammaOf = b => 1/Math.sqrt(1-b*b);
+  function fmt(v, sf=3){
+    if(!isFinite(v)) return "—";
+    if(Math.abs(v) < 5e-10) return "0";
+    let s = String(Number(v.toPrecision(sf)));
+    if(s.includes("e")) s = v.toExponential(sf-1);
+    return s.replace("-", "−");
+  }
+  const num = v => fmt(v, 4);
+  function niceStep(raw){
+    const p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const f = raw/p;
+    return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p;
+  }
+  const X  = x  => M + (x - view.x0)/view.span*W;
+  const Y  = ct => M + (view.y0 + view.span - ct)/view.span*W;
+  const inView = (x,ct) => x >= view.x0-1e-9 && x <= view.x0+view.span+1e-9 && ct >= view.y0-1e-9 && ct <= view.y0+view.span+1e-9;
+
+  function el(tag, attrs, text){
+    const e = document.createElementNS(NS, tag);
+    for(const k in attrs) e.setAttribute(k, attrs[k]);
+    if(text !== undefined) e.textContent = text;
+    return e;
+  }
+  function line(g, x1,y1,x2,y2, cls, extra={}){
+    g.appendChild(el("line", Object.assign({x1:X(x1),y1:Y(y1),x2:X(x2),y2:Y(y2),class:cls}, extra)));
+  }
+  // infinite line through point p with direction d (clipped by clipPath)
+  function infLine(g, p, d, cls){
+    const L = view.span*10;
+    line(g, p[0]-L*d[0], p[1]-L*d[1], p[0]+L*d[0], p[1]+L*d[1], cls);
+  }
+  function text(g, x, ct, str, cls, dx=0, dy=0, anchor="start"){
+    g.appendChild(el("text", {x:X(x)+dx, y:Y(ct)+dy, class:cls, "text-anchor":anchor}, str));
+  }
+  // where a ray from the origin in direction d leaves the view box
+  function rayExit(d){
+    const x1 = view.x0+view.span, y1 = view.y0+view.span;
+    let tt = Infinity;
+    if(d[0] > 0) tt = Math.min(tt, x1/d[0]); else if(d[0] < 0) tt = Math.min(tt, view.x0/d[0]);
+    if(d[1] > 0) tt = Math.min(tt, y1/d[1]); else if(d[1] < 0) tt = Math.min(tt, view.y0/d[1]);
+    return [d[0]*tt, d[1]*tt];
+  }
+
+  // ---------- physics ----------
+  function compute(){
+    const b = state.beta, g = gammaOf(b);
+    const evs = [{x:state.x1, t:state.t}, {x:state.x2, t:state.t}].map(e => {
+      const xp = g*(e.x - b*e.t), tp = g*(e.t - b*e.x);
+      return {x:e.x, t:e.t, xp, tp,
+              P:[g*xp, g*b*xp],      // foot on x′ axis (line of constant x′)
+              Q:[g*b*tp, g*tp]};     // foot on ct′ axis (line of constant t′)
+    });
+    return {b, g, evs};
+  }
+
+  function computeView(evs){
+    const pts = [[0,0]];
+    evs.forEach(e => { pts.push([e.x,e.t], e.P, e.Q, [e.x,0], [0,e.t]); });
+    let xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]);
+    let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    let span = Math.max(x1-x0, y1-y0, 1);
+    const pad = span*0.18;
+    x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+    span = Math.max(x1-x0, y1-y0);
+    const cx = (x0+x1)/2, cy = (y0+y1)/2;
+    return {x0: cx-span/2, y0: cy-span/2, span};
+  }
+
+  // ---------- drawing ----------
+  function render(){
+    const {b, g, evs} = compute();
+    if(!frozen || !view) view = computeView(evs);
+    const U = UNITS[state.units];
+    const step = niceStep(view.span/8);
+    const cl = $("layerClip"), top = $("layerTop");
+    cl.replaceChildren(); top.replaceChildren();
+
+    const vx0 = view.x0, vx1 = view.x0+view.span, vy0 = view.y0, vy1 = view.y0+view.span;
+    const dCt = [b,1], dX = [1,b];                      // S′ axis directions in S coordinates
+
+    // range of S′ coordinates visible (transform the four corners)
+    const corners = [[vx0,vy0],[vx0,vy1],[vx1,vy0],[vx1,vy1]].map(([x,ct]) => [g*(x-b*ct), g*(ct-b*x)]);
+    const xpMin = Math.min(...corners.map(c=>c[0])), xpMax = Math.max(...corners.map(c=>c[0]));
+    const tpMin = Math.min(...corners.map(c=>c[1])), tpMax = Math.max(...corners.map(c=>c[1]));
+
+    // grids
+    if($("tgGridS").checked){
+      for(let k=Math.ceil(vx0/step); k*step<=vx1; k++) line(cl, k*step, vy0, k*step, vy1, "grid-S");
+      for(let k=Math.ceil(vy0/step); k*step<=vy1; k++) line(cl, vx0, k*step, vx1, k*step, "grid-S");
+    }
+    if($("tgGridSp").checked){
+      for(let k=Math.ceil(xpMin/step); k*step<=xpMax; k++){ const s=k*step; infLine(cl, [g*s, g*b*s], dCt, "grid-Sp"); }
+      for(let k=Math.ceil(tpMin/step); k*step<=tpMax; k++){ const s=k*step; infLine(cl, [g*b*s, g*s], dX, "grid-Sp"); }
+    }
+
+    // calibration hyperbolae  (ct)² − x² = ±(k·step)²
+    if($("tgHyp").checked){
+      const R = Math.max(Math.abs(vx0),Math.abs(vx1),Math.abs(vy0),Math.abs(vy1))*1.5;
+      for(let k=1; k*step <= R; k++){
+        const s = k*step;
+        [1,-1].forEach(sign => {
+          let d1="", d2="";
+          for(let i=0;i<=120;i++){
+            const u = -R + 2*R*i/120;
+            const w = sign*Math.sqrt(u*u + s*s);
+            d1 += (i?"L":"M") + X(u).toFixed(2) + "," + Y(w).toFixed(2);   // timelike branch
+            d2 += (i?"L":"M") + X(w).toFixed(2) + "," + Y(u).toFixed(2);   // spacelike branch
+          }
+          cl.appendChild(el("path",{d:d1,class:"hyp"}));
+          cl.appendChild(el("path",{d:d2,class:"hyp"}));
+        });
+      }
+    }
+
+    // light rays
+    if($("tgLight").checked){
+      infLine(cl, [0,0], [1,1], "lightline");
+      infLine(cl, [0,0], [1,-1], "lightline");
+    }
+
+    // S axes
+    top.appendChild(el("line",{x1:X(vx0),y1:Y(0),x2:X(vx1)-2,y2:Y(0),class:"ax-S","marker-end":"url(#arS)"}));
+    top.appendChild(el("line",{x1:X(0),y1:Y(vy0),x2:X(0),y2:Y(vy1)+2,class:"ax-S","marker-end":"url(#arS)"}));
+    text(top, vx1, 0, "x / "+U.x, "axlab-S", -4, 18, "end");
+    text(top, 0, vy1, "ct / "+U.x, "axlab-S", -8, 14, "end");
+
+    // S ticks
+    for(let k=Math.ceil(vx0/step); k*step<=vx1; k++){
+      if(k===0) continue; const s=k*step; if(X(s) > M+W-34) continue;
+      line(top, s,0, s,0, "tick-S", {y1:Y(0)-4, y2:Y(0)+4});
+      text(top, s, 0, fmt(s), "tl-S", 0, 16, "middle");
+    }
+    for(let k=Math.ceil(vy0/step); k*step<=vy1; k++){
+      if(k===0) continue; const s=k*step; if(Y(s) < M+24) continue;
+      line(top, 0,s, 0,s, "tick-S", {x1:X(0)-4, x2:X(0)+4});
+      text(top, 0, s, fmt(s), "tl-S", -7, 4, "end");
+    }
+
+    // S′ axes
+    const ctEnd = rayExit(dCt), ctBeg = rayExit([-b,-1]);
+    const xEnd  = rayExit(dX),  xBeg  = rayExit([-1,-b]);
+    const shrink = p => [p[0]*0.995, p[1]*0.995];
+    const [a1,a2] = shrink(ctEnd), [c1,c2] = shrink(xEnd);
+    top.appendChild(el("line",{x1:X(ctBeg[0]),y1:Y(ctBeg[1]),x2:X(a1),y2:Y(a2),class:"ax-Sp","marker-end":"url(#arSp)"}));
+    top.appendChild(el("line",{x1:X(xBeg[0]),y1:Y(xBeg[1]),x2:X(c1),y2:Y(c2),class:"ax-Sp","marker-end":"url(#arSp)"}));
+    text(top, ctEnd[0], ctEnd[1], "ct′", "axlab-Sp", b>=0? 8 : -8, 18, b>=0?"start":"end");
+    text(top, xEnd[0], xEnd[1], "x′", "axlab-Sp", -6, b>=0? 20 : -10, "end");
+
+    // S′ ticks (calibrated: unit of ct′ lies at (γβ, γ) etc.)
+    if(Math.abs(b) > 1e-9){
+      for(let k=Math.ceil(tpMin/step); k*step<=tpMax; k++){
+        if(k===0) continue; const s=k*step, p=[g*b*s, g*s];
+        if(!inView(p[0],p[1]) || Math.hypot(X(p[0])-X(ctEnd[0]), Y(p[1])-Y(ctEnd[1])) < 34) continue;
+        // tick perpendicular (on screen) to ct′ axis ⇒ along direction (1,−b) normalised
+        const n = Math.hypot(1,b), ox = 5/n, oy = 5*b/n;
+        top.appendChild(el("line",{x1:X(p[0])-ox,y1:Y(p[1])-oy,x2:X(p[0])+ox,y2:Y(p[1])+oy,class:"tick-Sp"}));
+        text(top, p[0], p[1], fmt(s), "tl-Sp", 8, 4, "start");
+      }
+      for(let k=Math.ceil(xpMin/step); k*step<=xpMax; k++){
+        if(k===0) continue; const s=k*step, p=[g*s, g*b*s];
+        if(!inView(p[0],p[1]) || Math.hypot(X(p[0])-X(xEnd[0]), Y(p[1])-Y(xEnd[1])) < 34) continue;
+        const n = Math.hypot(1,b), ox = 5*b/n, oy = 5/n;
+        top.appendChild(el("line",{x1:X(p[0])-ox,y1:Y(p[1])-oy,x2:X(p[0])+ox,y2:Y(p[1])+oy,class:"tick-Sp"}));
+        text(top, p[0], p[1], fmt(s), "tl-Sp", 2, -8, "middle");
+      }
+    }
+
+    // lines of simultaneity
+    if($("tgSim").checked){
+      infLine(cl, [0, state.t], [1,0], "simS");
+      evs.forEach((e,i) => infLine(cl, [e.x, e.t], dX, "simSp-"+(i+1)));
+    }
+
+    // projections onto S axes
+    const sameX = Math.abs(state.x1-state.x2) < 1e-12;
+    evs.forEach(e => {
+      line(top, e.x, e.t, e.x, 0, "projS");
+      line(top, e.x, e.t, 0, e.t, "projS");
+      top.appendChild(el("circle",{cx:X(e.x),cy:Y(0),r:3,class:"ipt-S"}));
+    });
+    top.appendChild(el("circle",{cx:X(0),cy:Y(state.t),r:3,class:"ipt-S"}));
+
+    // projections onto S′ axes (parallel to the other S′ axis)
+    evs.forEach((e,i) => {
+      const c = "projSp-"+(i+1);
+      line(top, e.x, e.t, e.P[0], e.P[1], c);
+      line(top, e.x, e.t, e.Q[0], e.Q[1], c);
+      top.appendChild(el("circle",{cx:X(e.P[0]),cy:Y(e.P[1]),r:3.5,class:"ipt-Sp"}));
+      top.appendChild(el("circle",{cx:X(e.Q[0]),cy:Y(e.Q[1]),r:3.5,class:"ipt-Sp"}));
+    });
+
+    // intercept labels
+    const sub = ["₁","₂"];
+    evs.forEach((e,i) => {
+      if(i===1 && sameX) return;
+      text(top, e.x, 0, "x"+sub[i]+" = "+fmt(e.x), "lab lab-"+(i+1), 0, 32, "middle");
+    });
+    text(top, 0, state.t, "t = "+fmt(state.t)+" "+U.t, "lab lab-S", 6, 15, "start");
+    evs.forEach((e,i) => {
+      const pAnchor = b>=0 ? "start" : "end";
+      text(top, e.P[0], e.P[1], "x′"+sub[i]+" = "+fmt(e.xp), "lab lab-"+(i+1), b>=0? 6:-6, b>=0? 16:16, pAnchor);
+      text(top, e.Q[0], e.Q[1], "t′"+sub[i]+" = "+fmt(e.tp)+" "+U.t, "lab lab-"+(i+1), b>=0? -8:8, -4, b>=0?"end":"start");
+    });
+
+    // event names at the events
+    const rightIdx = state.x2 >= state.x1 ? 1 : 0;
+    evs.forEach((e,i) => {
+      const right = (i === rightIdx) && !sameX;
+      text(top, e.x, e.t, "E"+sub[i], "lab evname lab-"+(i+1), right? 10:-10, -10, right?"start":"end");
+    });
+    // coordinate readout strip below the plot
+    evs.forEach((e,i) => {
+      const y = 578 + i*22;
+      top.appendChild(el("circle",{cx:62,cy:y-4,r:5,class:"ev-"+(i+1)}));
+      top.appendChild(el("text",{x:74,y:y,class:"lab evname lab-"+(i+1)},"E"+sub[i]));
+      top.appendChild(el("text",{x:104,y:y,class:"lab lab-S",style:"font-size:13px"},
+        "S:  x = "+fmt(e.x)+" "+U.x+",  t = "+fmt(e.t)+" "+U.t));
+      top.appendChild(el("text",{x:330,y:y,class:"lab lab-Sp",style:"font-size:13px"},
+        "S′:  x′ = "+fmt(e.xp)+" "+U.x+",  t′ = "+fmt(e.tp)+" "+U.t));
+    });
+    evs.forEach((e,i) => {
+      const c = el("circle",{cx:X(e.x),cy:Y(e.t),r:8,class:"ev ev-"+(i+1),"data-i":i});
+      c.appendChild(el("title",{},"Drag E"+(i+1)));
+      top.appendChild(c);
+    });
+
+    renderResults(b, g, evs, U);
+  }
+
+  // ---------- results panel ----------
+  function renderResults(b, g, evs, U){
+    const [e1,e2] = evs;
+    const dx = e2.x - e1.x, dxp = e2.xp - e1.xp, dtp = e2.tp - e1.tp;
+    const vStr = fmt(b,3), vP = b < 0 ? "("+vStr+")" : vStr;
+    const neg = v => v < 0 ? "("+fmt(v)+")" : fmt(v);
+
+    let interp;
+    if(Math.abs(dx) < 1e-12){
+      interp = "E₁ and E₂ are at the same place and the same time in S, so they are the <b>same event</b>. Every frame agrees on that: choose different x-coordinates.";
+    } else if(Math.abs(b) < 1e-12){
+      interp = "With <i>v</i> = 0, S′ is at rest relative to S, so the two frames are the same and the events are simultaneous in both.";
+    } else {
+      const first = dtp < 0 ? '<span class="e2">E₂</span>' : '<span class="e1">E₁</span>';
+      const second = dtp < 0 ? '<span class="e1">E₁</span>' : '<span class="e2">E₂</span>';
+      const dir = b > 0 ? "+<i>x</i>" : "−<i>x</i>";
+      interp = `In S′ the events are <b>not simultaneous</b>. ${first} happens <b>${fmt(Math.abs(dtp))} ${U.t}</b> before ${second}.
+        S′ moves in the ${dir} direction, so the event further along ${dir} happens <em>first</em> in S′.
+        On the diagram, the S′ lines of simultaneity through each event are parallel to the <i>x</i>′ axis, so they cross the <i>ct</i>′ axis at different points.`;
+    }
+
+    const s2S  = 0 - dx*dx;
+    const s2Sp = dtp*dtp - dxp*dxp;
+
+    $("results").innerHTML = `
+      <h2>Lorentz factor</h2>
+      <dl class="kv">
+        <dt><i>v</i></dt><dd>${vStr}<i>c</i> = ${vStr} ${U.v}</dd>
+        <dt>γ</dt><dd>1/√(1 − ${neg(b)}²) = <b>${num(g)}</b></dd>
+      </dl>
+
+      <h2>Coordinates</h2>
+      <table>
+        <thead><tr><th>Event</th><th class="s"><i>x</i> / ${U.x}</th><th class="s"><i>t</i> / ${U.t}</th>
+          <th class="sp"><i>x</i>′ / ${U.x}</th><th class="sp"><i>t</i>′ / ${U.t}</th></tr></thead>
+        <tbody>
+          <tr><td class="e1">E₁</td><td class="s">${fmt(e1.x)}</td><td class="s">${fmt(e1.t)}</td><td class="sp">${fmt(e1.xp)}</td><td class="sp">${fmt(e1.tp)}</td></tr>
+          <tr><td class="e2">E₂</td><td class="s">${fmt(e2.x)}</td><td class="s">${fmt(e2.t)}</td><td class="sp">${fmt(e2.xp)}</td><td class="sp">${fmt(e2.tp)}</td></tr>
+          <tr><td>Δ (E₂ − E₁)</td><td class="s">${fmt(dx)}</td><td class="s">0</td><td class="sp">${fmt(dxp)}</td><td class="sp">${fmt(dtp)}</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Working</h2>
+      <div class="working">
+        <div class="lbl">Position in S′: <i>x</i>′ = γ(<i>x</i> − <i>vt</i>)</div>
+        <div><i>x</i>′<sub>1</sub> = ${num(g)} × (${fmt(e1.x)} − ${vP} × ${neg(e1.t)}) = <b>${fmt(e1.xp)} ${U.x}</b></div>
+        <div><i>x</i>′<sub>2</sub> = ${num(g)} × (${fmt(e2.x)} − ${vP} × ${neg(e2.t)}) = <b>${fmt(e2.xp)} ${U.x}</b></div>
+        <div class="lbl" style="margin-top:6px">Time in S′: <i>t</i>′ = γ(<i>t</i> − <i>vx</i>/<i>c</i>²)</div>
+        <div><i>t</i>′<sub>1</sub> = ${num(g)} × (${fmt(e1.t)} − ${vP} × ${neg(e1.x)}) = <b>${fmt(e1.tp)} ${U.t}</b></div>
+        <div><i>t</i>′<sub>2</sub> = ${num(g)} × (${fmt(e2.t)} − ${vP} × ${neg(e2.x)}) = <b>${fmt(e2.tp)} ${U.t}</b></div>
+        <div class="lbl" style="margin-top:6px">Since Δ<i>t</i> = 0: Δ<i>t</i>′ = −γ<i>v</i>Δ<i>x</i>/<i>c</i>²</div>
+        <div>Δ<i>t</i>′ = −${num(g)} × ${vP} × ${neg(dx)} = <b>${fmt(dtp)} ${U.t}</b></div>
+      </div>
+      <p style="font-size:.8rem;color:var(--muted);margin:.4rem 0 0">With <i>c</i> = 1 ${U.v}, the factor <i>vx</i>/<i>c</i>² reduces to (<i>v</i>/<i>c</i>)·<i>x</i>, and <i>ct</i> in ${U.x} is numerically equal to <i>t</i> in ${U.t}.</p>
+
+      <h2>What it shows</h2>
+      <div class="callout">${interp}</div>
+
+      <h2>Invariant check</h2>
+      <dl class="kv">
+        <dt>S:</dt><dd>(<i>c</i>Δ<i>t</i>)² − Δ<i>x</i>² = 0² − ${neg(dx)}² = <b>${fmt(s2S)}</b> ${U.x}²</dd>
+        <dt>S′:</dt><dd>(<i>c</i>Δ<i>t</i>′)² − Δ<i>x</i>′² = ${neg(dtp)}² − ${neg(dxp)}² = <b>${fmt(s2Sp)}</b> ${U.x}²</dd>
+      </dl>
+      <p style="font-size:.85rem;color:var(--muted);margin:.4rem 0 0">The spacetime interval is the same in both frames. It is negative here (<b>spacelike</b> separation), so no signal can link E₁ and E₂, and different observers can disagree on the order in which they happen.</p>
+
+      <details>
+        <summary>How to read coordinates off the diagram</summary>
+        <ol>
+          <li><b>In S:</b> draw lines parallel to the <i>ct</i> axis (vertical) and the <i>x</i> axis (horizontal) from the event.</li>
+          <li><b>In S′:</b> draw lines parallel to the <i>ct</i>′ axis to read <i>x</i>′, and parallel to the <i>x</i>′ axis to read <i>ct</i>′.</li>
+          <li>The S′ axes are tilted symmetrically about the light ray by the angle θ with tan θ = <i>v</i>/<i>c</i> (here θ = ${fmt(Math.atan(Math.abs(b))*180/Math.PI)}°).</li>
+          <li>The S′ scale is stretched: one unit along an S′ axis is √((1 + β²)/(1 − β²)) = ${num(Math.sqrt((1+b*b)/(1-b*b)))} times longer on paper than one unit of S. Turn on <i>Calibration hyperbolae</i> to see where the unit ticks come from.</li>
+          <li>A horizontal line is a line of simultaneity in S. A line parallel to the <i>x</i>′ axis is a line of simultaneity in S′.</li>
+        </ol>
+      </details>`;
+  }
+
+  // ---------- inputs ----------
+  function readInputs(){
+    let ok = true;
+    const bv = parseFloat($("beta").value);
+    if(!isFinite(bv)){ $("betaErr").textContent = "Enter a number for v/c."; ok = false; }
+    else if(Math.abs(bv) >= 1){ $("betaErr").textContent = "|v| must be less than c. Value clamped to ±0.99."; state.beta = Math.sign(bv)*0.99; }
+    else { $("betaErr").textContent = ""; state.beta = bv; }
+    $("betaRange").value = state.beta;
+
+    const x1 = parseFloat($("x1").value), x2 = parseFloat($("x2").value), t = parseFloat($("t").value);
+    if(![x1,x2,t].every(isFinite)){ $("evErr").textContent = "Enter numbers for x₁, x₂ and t."; ok = false; }
+    else {
+      $("evErr").textContent = (x1 === x2) ? "x₁ = x₂: these are the same event." : "";
+      Object.assign(state, {x1, x2, t});
+    }
+    state.units = $("units").value;
+    document.querySelectorAll(".u-x").forEach(s => s.textContent = "/ "+UNITS[state.units].x);
+    document.querySelectorAll(".u-t").forEach(s => s.textContent = "/ "+UNITS[state.units].t);
+    if(ok) render();
+  }
+
+  ["beta","x1","x2","t","units"].forEach(id => $(id).addEventListener("input", readInputs));
+  $("betaRange").addEventListener("input", e => { $("beta").value = e.target.value; readInputs(); });
+  ["tgSim","tgGridS","tgGridSp","tgLight","tgHyp"].forEach(id => $(id).addEventListener("change", render));
+  document.querySelectorAll(".presets button").forEach(btn => btn.addEventListener("click", () => {
+    const [b,x1,x2,t] = btn.dataset.p.split(",");
+    $("beta").value = b; $("x1").value = x1; $("x2").value = x2; $("t").value = t;
+    readInputs();
+  }));
+
+  // ---------- dragging ----------
+  const svg = $("mk");
+  function toData(evt){
+    const pt = svg.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    return [view.x0 + (p.x - M)/W*view.span, view.y0 + view.span - (p.y - M)/W*view.span];
+  }
+  svg.addEventListener("pointerdown", e => {
+    const t = e.target;
+    if(!t.classList || !t.classList.contains("ev")) return;
+    drag = +t.getAttribute("data-i"); frozen = true;
+    svg.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  svg.addEventListener("pointermove", e => {
+    if(drag === null) return;
+    const [x, ct] = toData(e);
+    const snap = niceStep(view.span/8)/10;
+    const r = v => +(Math.round(v/snap)*snap).toFixed(6);
+    const xc = Math.min(Math.max(x, view.x0), view.x0+view.span);
+    const tc = Math.min(Math.max(ct, view.y0), view.y0+view.span);
+    $(drag === 0 ? "x1" : "x2").value = r(xc);
+    $("t").value = r(tc);
+    readInputs();
+  });
+  const endDrag = () => { if(drag !== null){ drag = null; frozen = false; render(); } };
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+
+  readInputs();
+})();
+</script>
+</body>
+</html>
